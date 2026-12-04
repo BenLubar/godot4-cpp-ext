@@ -138,27 +138,29 @@ public: \
 #define BIND_PROPERTY_BITFIELD(m_type, m_name) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name); \
 	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
+	static_assert(std::is_enum_v<m_type>); \
 	ADD_PROPERTY(PropertyInfo(Variant::INT, #m_name, PROPERTY_HINT_FLAGS, enum_property_hint(enum_qualified_name_to_class_info_name(#m_type), true), PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_CLASS_IS_BITFIELD, enum_qualified_name_to_class_info_name(#m_type)), "set_" #m_name, "get_" #m_name)
 
 #define BIND_PROPERTY_ENUM(m_type, m_name) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name); \
 	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
+	static_assert(std::is_enum_v<m_type>); \
 	ADD_PROPERTY(PropertyInfo(Variant::INT, #m_name, PROPERTY_HINT_ENUM, enum_property_hint(enum_qualified_name_to_class_info_name(#m_type), false), PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_CLASS_IS_ENUM, enum_qualified_name_to_class_info_name(#m_type)), "set_" #m_name, "get_" #m_name)
 
 #define BIND_PROPERTY_RESOURCE(m_type, m_name) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name##_bind); \
 	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
-	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, #m_name, PROPERTY_HINT_RESOURCE_TYPE, #m_type), "set_" #m_name, "get_" #m_name)
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, #m_name, PROPERTY_HINT_RESOURCE_TYPE, m_type::get_class_static()), "set_" #m_name, "get_" #m_name)
 
 #define BIND_PROPERTY_NODE(m_type, m_name) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name); \
 	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
-	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, #m_name, PROPERTY_HINT_NODE_TYPE, #m_type), "set_" #m_name, "get_" #m_name)
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, #m_name, PROPERTY_HINT_NODE_TYPE, m_type::get_class_static()), "set_" #m_name, "get_" #m_name)
 
 #define BIND_PROPERTY_RESOURCE_NOT_SAVED(m_type, m_name) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name##_bind); \
 	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
-	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, #m_name, PROPERTY_HINT_RESOURCE_TYPE, #m_type, PROPERTY_USAGE_EDITOR), "set_" #m_name, "get_" #m_name)
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, #m_name, PROPERTY_HINT_RESOURCE_TYPE, m_type::get_class_static(), PROPERTY_USAGE_EDITOR), "set_" #m_name, "get_" #m_name)
 
 #define BIND_PROPERTY_MULTILINE_TEXT(m_name) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name); \
@@ -173,17 +175,18 @@ public: \
 #define BIND_PROPERTY_ENUM_ARRAY(m_type, m_name) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name); \
 	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
+	static_assert(std::is_enum_v<m_type>); \
 	ADD_PROPERTY(PropertyInfo(Variant::ARRAY, #m_name, PROPERTY_HINT_TYPE_STRING, itos(Variant::INT) + "/" + itos(PROPERTY_HINT_ENUM) + ":" + _mm_enum_property_hint(enum_qualified_name_to_class_info_name(#m_type), false)), "set_" #m_name, "get_" #m_name)
 
 #define BIND_PROPERTY_RESOURCE_ARRAY(m_type, m_name) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name##_bind); \
 	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
-	ADD_PROPERTY(PropertyInfo(Variant::ARRAY, #m_name, PROPERTY_HINT_TYPE_STRING, itos(Variant::OBJECT) + "/" + itos(PROPERTY_HINT_RESOURCE_TYPE) + ":" #m_type), "set_" #m_name, "get_" #m_name)
+	ADD_PROPERTY(PropertyInfo(Variant::ARRAY, #m_name, PROPERTY_HINT_TYPE_STRING, itos(Variant::OBJECT) + "/" + itos(PROPERTY_HINT_RESOURCE_TYPE) + ":" + m_type::get_class_static()), "set_" #m_name, "get_" #m_name)
 
 #define BIND_PROPERTY_RESOURCE_ARRAY_NOT_SAVED(m_type, m_name) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name##_bind); \
 	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
-	ADD_PROPERTY(PropertyInfo(Variant::ARRAY, #m_name, PROPERTY_HINT_TYPE_STRING, itos(Variant::OBJECT) + "/" + itos(PROPERTY_HINT_RESOURCE_TYPE) + ":" #m_type, PROPERTY_USAGE_EDITOR), "set_" #m_name, "get_" #m_name)
+	ADD_PROPERTY(PropertyInfo(Variant::ARRAY, #m_name, PROPERTY_HINT_TYPE_STRING, itos(Variant::OBJECT) + "/" + itos(PROPERTY_HINT_RESOURCE_TYPE) + ":" + m_type::get_class_static(), PROPERTY_USAGE_EDITOR), "set_" #m_name, "get_" #m_name)
 
 #define BIND_PROPERTY_IS(m_type, m_name, ...) \
 	ClassDB::bind_method(D_METHOD("is_" #m_name), &self_type::is_##m_name); \
@@ -193,12 +196,12 @@ public: \
 #define BIND_PROPERTY_OBJECTID_NOT_SAVED(m_type, m_name) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name); \
 	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
-	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, #m_name, PROPERTY_HINT_RESOURCE_TYPE, #m_type, PROPERTY_USAGE_EDITOR), "set_" #m_name, "get_" #m_name)
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, #m_name, PROPERTY_HINT_RESOURCE_TYPE, m_type::get_class_static(), PROPERTY_USAGE_EDITOR), "set_" #m_name, "get_" #m_name)
 
 #define BIND_PROPERTY_OBJECTID_NODE_NOT_SAVED(m_type, m_name) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name); \
 	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
-	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, #m_name, PROPERTY_HINT_NODE_TYPE, #m_type, PROPERTY_USAGE_EDITOR), "set_" #m_name, "get_" #m_name)
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, #m_name, PROPERTY_HINT_NODE_TYPE, m_type::get_class_static(), PROPERTY_USAGE_EDITOR), "set_" #m_name, "get_" #m_name)
 
 #define BIND_PROPERTY_DICTIONARY(m_key, m_value, m_name) \
 	BIND_PROPERTY_CR(Variant::DICTIONARY, m_name, PROPERTY_HINT_DICTIONARY_TYPE, #m_key ";" #m_value)

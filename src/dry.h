@@ -21,6 +21,7 @@
 #include "packed_array.h"
 #include "property_macros.h"
 #include "serialization_helpers.h"
+#include "texture_helpers.h"
 #include "varint_helpers.h"
 
 #ifdef SQUIRREL_ENABLED
