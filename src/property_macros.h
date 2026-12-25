@@ -18,6 +18,14 @@ static constexpr bool requires_reference_property_getter_v = requires_reference_
 
 godot::String enum_property_hint(const godot::String &type_name, bool is_bitfield);
 
+#define DEFINE_PROPERTY_HELPER(m_name) \
+{ \
+		if (likely(_##m_name != new_##m_name)) { \
+			_##m_name = new_##m_name; \
+			emit_changed(); \
+		} \
+	}
+
 #define DECLARE_PROPERTY(m_type, m_name, ...) \
 private: \
 	m_type _##m_name __VA_ARGS__; \
@@ -28,6 +36,10 @@ public: \
 		return _##m_name; \
 	} \
 	void set_##m_name(std::conditional_t<std::is_trivially_copy_constructible_v<m_type>, m_type, const m_type &> new_##m_name)
+
+#define DEFINE_PROPERTY(m_type, m_name, ...) \
+	DECLARE_PROPERTY(m_type, m_name __VA_OPT__(, ) __VA_ARGS__) \
+	DEFINE_PROPERTY_HELPER(m_name)
 
 #define DECLARE_PROPERTY_NOIMP(m_type, m_name, ...) \
 private: \
@@ -58,6 +70,10 @@ public: \
 	} \
 	void set_##m_name(std::conditional_t<std::is_trivially_copy_constructible_v<m_type>, m_type, const m_type &> new_##m_name)
 
+#define DEFINE_PROPERTY_IS(m_type, m_name, ...) \
+	DECLARE_PROPERTY_IS(m_type, m_name __VA_OPT__(, ) __VA_ARGS__) \
+	DEFINE_PROPERTY_HELPER(m_name)
+
 #define DECLARE_PROPERTY_IS_NOIMP(m_type, m_name, ...) \
 private: \
 	m_type _##m_name __VA_ARGS__; \
@@ -82,11 +98,50 @@ public: \
 	} \
 	void set_##m_name(const m_type &new_##m_name)
 
+#define DEFINE_PROPERTY_CR(m_type, m_name, ...) \
+	DECLARE_PROPERTY_CR(m_type, m_name __VA_OPT__(, ) __VA_ARGS__) \
+	DEFINE_PROPERTY_HELPER(m_name)
+
+#define DECLARE_PROPERTY_CR_IS(m_type, m_name, ...) \
+private: \
+	m_type _##m_name __VA_ARGS__; \
+\
+public: \
+	[[nodiscard]] _ALWAYS_INLINE_ m_type &is_##m_name##_ref() _LIFETIME_BOUND_ { \
+		return _##m_name; /* caller must handle what the setter would have done */ \
+	} \
+	[[nodiscard]] _ALWAYS_INLINE_ const m_type &is_##m_name() const _LIFETIME_BOUND_ { \
+		return _##m_name; \
+	} \
+	[[nodiscard]] m_type is_##m_name##_bind() const { \
+		return is_##m_name(); \
+	} \
+	void set_##m_name(const m_type &new_##m_name)
+
+#define DEFINE_PROPERTY_CR_IS(m_type, m_name, ...) \
+	DECLARE_PROPERTY_CR_IS(m_type, m_name __VA_OPT__(, ) __VA_ARGS__) \
+	DEFINE_PROPERTY_HELPER(m_name)
+
 #define DECLARE_PROPERTY_REF(m_type, m_name, ...) \
 	DECLARE_PROPERTY_CR(godot::Ref<m_type>, m_name __VA_OPT__(, ) __VA_ARGS__)
 
+#define DEFINE_PROPERTY_REF(m_type, m_name, ...) \
+	DECLARE_PROPERTY_REF(m_type, m_name __VA_OPT__(, ) __VA_ARGS__) \
+	DEFINE_PROPERTY_HELPER(m_name)
+
 #define DECLARE_PROPERTY_ARRAY(m_type, m_name, ...) \
 	DECLARE_PROPERTY_CR(PackedArray<m_type>, m_name __VA_OPT__(, ) __VA_ARGS__)
+
+#define DEFINE_PROPERTY_ARRAY(m_type, m_name, ...) \
+	DECLARE_PROPERTY_ARRAY(m_type, m_name __VA_OPT__(, ) __VA_ARGS__) \
+	DEFINE_PROPERTY_HELPER(m_name)
+
+#define DECLARE_PROPERTY_REF_ARRAY(m_type, m_name, ...) \
+	DECLARE_PROPERTY_ARRAY(godot::Ref<m_type>, m_name __VA_OPT__(, ) __VA_ARGS__)
+
+#define DEFINE_PROPERTY_REF_ARRAY(m_type, m_name, ...) \
+	DECLARE_PROPERTY_REF_ARRAY(m_type, m_name __VA_OPT__(, ) __VA_ARGS__) \
+	DEFINE_PROPERTY_HELPER(m_name)
 
 // can't use DECLARE_PROPERTY_CR because the type has a comma in it.
 #define DECLARE_PROPERTY_DICTIONARY(m_key, m_value, m_name, ...) \
@@ -104,6 +159,10 @@ public: \
 		return get_##m_name(); \
 	} \
 	void set_##m_name(const godot::TypedDictionary<m_key, m_value> &new_##m_name)
+
+#define DEFINE_PROPERTY_DICTIONARY(m_key, m_value, m_name, ...) \
+	DECLARE_PROPERTY_DICTIONARY(m_key, m_value, m_name __VA_OPT__(, ) __VA_ARGS__)  \
+	DEFINE_PROPERTY_HELPER(m_name)
 
 #define DECLARE_PROPERTY_OBJECTID(m_type, m_name, ...) \
 public: /* allow direct access to the ObjectID without going through ObjectDB twice */ \
@@ -125,10 +184,20 @@ public: \
 	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
 	ADD_PROPERTY(PropertyInfo(m_type, #m_name __VA_OPT__(, ) __VA_ARGS__), "set_" #m_name, "get_" #m_name)
 
+#define BIND_PROPERTY_IS(m_type, m_name, ...) \
+	ClassDB::bind_method(D_METHOD("is_" #m_name), &self_type::is_##m_name); \
+	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
+	ADD_PROPERTY(PropertyInfo(m_type, #m_name __VA_OPT__(, ) __VA_ARGS__), "set_" #m_name, "is_" #m_name)
+
 #define BIND_PROPERTY_CR(m_type, m_name, ...) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name##_bind); \
 	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
 	ADD_PROPERTY(PropertyInfo(m_type, #m_name __VA_OPT__(, ) __VA_ARGS__), "set_" #m_name, "get_" #m_name)
+
+#define BIND_PROPERTY_CR_IS(m_type, m_name, ...) \
+	ClassDB::bind_method(D_METHOD("is_" #m_name), &self_type::is_##m_name##_bind); \
+	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
+	ADD_PROPERTY(PropertyInfo(m_type, #m_name __VA_OPT__(, ) __VA_ARGS__), "set_" #m_name, "is_" #m_name)
 
 #define BIND_PROPERTY_NOT_SAVED(m_type, m_name) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name); \
@@ -187,11 +256,6 @@ public: \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name##_bind); \
 	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
 	ADD_PROPERTY(PropertyInfo(Variant::ARRAY, #m_name, PROPERTY_HINT_TYPE_STRING, itos(Variant::OBJECT) + "/" + itos(PROPERTY_HINT_RESOURCE_TYPE) + ":" + m_type::get_class_static(), PROPERTY_USAGE_EDITOR), "set_" #m_name, "get_" #m_name)
-
-#define BIND_PROPERTY_IS(m_type, m_name, ...) \
-	ClassDB::bind_method(D_METHOD("is_" #m_name), &self_type::is_##m_name); \
-	ClassDB::bind_method(D_METHOD("set_" #m_name, #m_name), &self_type::set_##m_name); \
-	ADD_PROPERTY(PropertyInfo(m_type, #m_name __VA_OPT__(, ) __VA_ARGS__), "set_" #m_name, "is_" #m_name)
 
 #define BIND_PROPERTY_OBJECTID_NOT_SAVED(m_type, m_name) \
 	ClassDB::bind_method(D_METHOD("get_" #m_name), &self_type::get_##m_name); \

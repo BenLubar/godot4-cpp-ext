@@ -17,6 +17,9 @@ String enum_property_hint(const String &type_name, bool is_bitfield) {
 	if (type_name == "VerticalAlignment") {
 		return "VERTICAL_ALIGNMENT_TOP:0,VERTICAL_ALIGNMENT_CENTER:1,VERTICAL_ALIGNMENT_BOTTOM:2,VERTICAL_ALIGNMENT_FILL:3";
 	}
+	if (type_name == "Vector3.Axis") {
+		return "AXIS_X:0,AXIS_Y:1,AXIS_Z:2";
+	}
 	if (type_name == "Key" || type_name == "KeyLocation" || type_name == "KeyModifierMask" || type_name == "MouseButton" || type_name == "MouseButtonMask" || type_name == "JoyAxis" || type_name == "JoyButton") {
 		return {};
 	}
